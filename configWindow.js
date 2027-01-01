@@ -1,6 +1,5 @@
 var alma = require ('almarestapi-lib');
 const ipcRenderer = require('electron').ipcRenderer;
-const {dialog} = require('electron').remote;
 const defaultBorder = ".4"  //This was the hardcoded default pre-2.0.0-beta-03
 let selectedLocalPrinter;	
 let almaPrinterProfiles;
@@ -10,7 +9,10 @@ let availableAlmaPrinters = [];
 let almaPrinters;
 let cancelAvailable = false;
 let editMode = false;
-const remote = require ("electron").remote;
+
+async function showMessageBox(options) {
+	ipcRenderer.invoke('show-message-box', options);
+}
 
 const form = document.querySelector('form');
 form.addEventListener('submit', submitForm);
@@ -50,55 +52,55 @@ function submitForm(e){
 
 	if (apiKey.length == 0) {
 		options.message = 'An API key must be supplied.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("apiKey").focus();
 		return false;
 	}
 
 	if (badInterval) {
 		options.message = 'The interval must be greater than 0.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("interval").focus();
 		return false;
 	}
 	if (!timePattern.test (fromTime)) {
 		options.message = 'Invalid charcters in Active From time. Must be a valid time in 24-hour format.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (!timePattern.test (untilTime)) {
 		options.message = 'Invalid charcters in Active Until time. Must be a valid time in 24-hour format.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("untilTime").focus();
 		return false;
 	}
 
 	if (fromTime > "24:00") {
 		options.message = 'Active From time must be a valid 24-hour time.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (untilTime > "24:00") {
 		options.message = 'Active Until time must be a valid 24-hour time.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("untilTime").focus();
 		return false;
 	}
 
 	if (fromTime > untilTime) {
 		options.message = 'Active From time must be less than Active Until time.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (almaPrinterProfiles.length == 0) {
 		options.message = 'At least one Alma Printer Profile must be defined.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		return false;
 	}
 	//If all required config values entered, it is ok to save.
@@ -283,7 +285,7 @@ function testAPIKey() {
             title: 'Success!',
             message: 'Your API key is valid.',
           }
-		  let response = dialog.showMessageBox(options);
+		  showMessageBox(options);
 		  process.env.ALMA_APIKEY = apiKey;
 		  process.env.ALMA_APIPATH = 'https://api-' + region + '.hosted.exlibrisgroup.com/almaws/v1';
 		  alma.setOptions (process.env.ALMA_APIKEY, process.env.ALMA_APIPATH);
@@ -297,9 +299,7 @@ function testAPIKey() {
 		  message: 'An error occurred requesting available Alma Printers. Please check your Alma Print Daemon configuration settings and try again.',
 		  detail: JSON.stringify(e)
 		}
-		dialog.showMessageBox(options, (response) => {
-		  console.log('The response is ' + response);
-		})
+		showMessageBox(options);
 	  })
 }
 

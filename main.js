@@ -665,6 +665,10 @@ function WriteLog(message) {
 }
 
 //Catch 'save-settings' from renderer
+ipcMain.handle('show-message-box', async (_event, options) => {
+  return dialog.showMessageBox(mainWindow, options);
+})
+
 ipcMain.on('save-settings', function(e, configString){
   console.log ('from renderer: user saved configuration settings');
   // Write JSON Alma config file

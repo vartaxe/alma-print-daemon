@@ -19,6 +19,11 @@ assert.match(main, /printWindow\.webContents\.print/);
 assert.doesNotMatch(main, /console\.log\([^;\n]*configSettings\.apiKey/);
 assert.doesNotMatch(main, /console\.log\([^;\n]*configString/);
 assert.strictEqual(manifest.dependencies['electron-updater'], '6.8.12');
+assert.strictEqual(manifest.devDependencies.electron, '^42.11.16');
+assert.strictEqual(manifest.devDependencies['electron-builder'], '^26.18.0');
+const configWindow = fs.readFileSync(path.join(root, 'configWindow.js'), 'utf8');
+assert.doesNotMatch(configWindow, /electron['"]\)?\.remote|remote\.getCurrentWindow/);
+assert.match(configWindow, /ipcRenderer\.invoke\(['"]show-message-box['"]/);
 const electronUpdaterLock = lockfile.packages
   ? lockfile.packages['node_modules/electron-updater']
   : lockfile.dependencies['electron-updater'];
