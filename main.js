@@ -591,6 +591,16 @@ function initConfiguration() {
       configSettings = JSON.parse(configJSON);
     } catch (error) {
       WriteLog('Invalid configuration JSON: ' + error.message);
+      configSettings = {
+        region: '',
+        apiKey: '',
+        interval: '0',
+        autoStart: 'false',
+        fromTime: '00:00',
+        untilTime: '24:00',
+        almaPrinterProfiles: []
+      };
+      setup = true;
       return false;
     }
     if (configSettings["almaPrinter"]) {

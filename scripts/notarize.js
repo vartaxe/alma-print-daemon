@@ -21,5 +21,6 @@ exports.default = async function notarizing(context) {
     appleId,
     appleIdPassword,
     teamId: appleTeamId,
+    tool: 'notarytool',
   });
 };
