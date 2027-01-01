@@ -1,6 +1,5 @@
 var alma = require ('almarestapi-lib');
 const ipcRenderer = require('electron').ipcRenderer;
-const {dialog} = require('electron').remote;
 const defaultBorder = ".4"  //This was the hardcoded default pre-2.0.0-beta-03
 let selectedLocalPrinter;	
 let almaPrinterProfiles;
@@ -10,7 +9,10 @@ let availableAlmaPrinters = [];
 let almaPrinters;
 let cancelAvailable = false;
 let editMode = false;
-const remote = require ("electron").remote;
+
+async function showMessageBox(options) {
+	ipcRenderer.invoke('show-message-box', options);
+}
 
 const form = document.querySelector('form');
 form.addEventListener('submit', submitForm);
@@ -50,55 +52,55 @@ function submitForm(e){
 
 	if (apiKey.length == 0) {
 		options.message = 'An API key must be supplied.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("apiKey").focus();
 		return false;
 	}
 
 	if (badInterval) {
 		options.message = 'The interval must be greater than 0.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("interval").focus();
 		return false;
 	}
 	if (!timePattern.test (fromTime)) {
 		options.message = 'Invalid charcters in Active From time. Must be a valid time in 24-hour format.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (!timePattern.test (untilTime)) {
 		options.message = 'Invalid charcters in Active Until time. Must be a valid time in 24-hour format.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("untilTime").focus();
 		return false;
 	}
 
 	if (fromTime > "24:00") {
 		options.message = 'Active From time must be a valid 24-hour time.';
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (untilTime > "24:00") {
 		options.message = 'Active Until time must be a valid 24-hour time.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("untilTime").focus();
 		return false;
 	}
 
 	if (fromTime > untilTime) {
 		options.message = 'Active From time must be less than Active Until time.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		document.getElementById("fromTime").focus();
 		return false;
 	}
 
 	if (almaPrinterProfiles.length == 0) {
 		options.message = 'At least one Alma Printer Profile must be defined.'
-		dialog.showMessageBox (remote.getCurrentWindow(), options);
+		showMessageBox(options);
 		return false;
 	}
 	//If all required config values entered, it is ok to save.
@@ -283,7 +285,7 @@ function testAPIKey() {
             title: 'Success!',
             message: 'Your API key is valid.',
           }
-		  let response = dialog.showMessageBox(options);
+		  showMessageBox(options);
 		  process.env.ALMA_APIKEY = apiKey;
 		  process.env.ALMA_APIPATH = 'https://api-' + region + '.hosted.exlibrisgroup.com/almaws/v1';
 		  alma.setOptions (process.env.ALMA_APIKEY, process.env.ALMA_APIPATH);
@@ -297,9 +299,7 @@ function testAPIKey() {
 		  message: 'An error occurred requesting available Alma Printers. Please check your Alma Print Daemon configuration settings and try again.',
 		  detail: JSON.stringify(e)
 		}
-		dialog.showMessageBox(options, (response) => {
-		  console.log('The response is ' + response);
-		})
+		showMessageBox(options);
 	  })
 }
 
@@ -513,11 +513,8 @@ function appendPrinterProfiles(almaPrinters, data) {
     for (var i = 0; i < data.length; i++) {
 		if (buildAlmaPrinterDisplayName (almaPrinters, data[i].almaPrinter)) {
 			var div = document.createElement('div');
-			if (i == 0) {
-				div.innerHTML = '';
-			}
-			else {
-				div.innerHTML = '<hr>';			
+			if (i > 0) {
+				div.appendChild(document.createElement('hr'));
 			}
 			if (data[i].letterFormat == undefined)
 			  letterFormat = 'Letter'
@@ -531,15 +528,25 @@ function appendPrinterProfiles(almaPrinters, data) {
 			borderRight = setBorderValue(data[i].borderRight)
 			borderBottom = setBorderValue(data[i].borderBottom);
 			borderLeft = setBorderValue(data[i].borderLeft);
-			div.innerHTML = div.innerHTML + '<input type="checkbox" id="printerProfile" onclick="javascript:setPrinterProfileButtonState();" value="' + i + '">';
-			div.innerHTML = div.innerHTML + 'Alma Printer:  ' + displayName + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Local Printer:  ' + decodeURIComponent(data[i].localPrinter ) + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Color:  ' + data[i].color + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Format:  ' + letterFormat
+			var checkbox = document.createElement('input');
+			checkbox.type = 'checkbox';
+			checkbox.id = 'printerProfile';
+			checkbox.value = i;
+			checkbox.addEventListener('click', setPrinterProfileButtonState);
+			div.appendChild(checkbox);
+			div.appendChild(document.createTextNode(' Alma Printer: ' + displayName));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Local Printer: ' + decodeURIComponent(data[i].localPrinter)));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Color: ' + data[i].color));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Format: ' + letterFormat));
 			if (letterFormat == "Custom")
-				div.innerHTML = div.innerHTML + ' Page Width/Height ' + data[i].pageWidth + '/' + data[i].pageHeight + borderUnits;
-			div.innerHTML = div.innerHTML + ', ' + data[i].orientation + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Border (' + borderUnits + '): top ' + borderTop + ', right ' + borderRight + ', bottom ' + borderBottom + ', left ' + borderLeft + '<br>';
+				div.appendChild(document.createTextNode(' Page Width/Height ' + data[i].pageWidth + '/' + data[i].pageHeight + borderUnits));
+			div.appendChild(document.createTextNode(', ' + data[i].orientation));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Border (' + borderUnits + '): top ' + borderTop + ', right ' + borderRight + ', bottom ' + borderBottom + ', left ' + borderLeft));
+			div.appendChild(document.createElement('br'));
 			secondContainer.appendChild(div);
 		}	
 	}

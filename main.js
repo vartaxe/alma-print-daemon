@@ -4,7 +4,6 @@ var pdf = require('html-pdf');
 
 const temp = require('temp');
 const {app, BrowserWindow, dialog, Menu} = require('electron');
-const edge = require('electron-edge-js');
 //const { printFile } = require('./lib/print');
 const printer = require('node-native-printer');
 const ipcMain = require('electron').ipcMain;
@@ -300,7 +299,9 @@ function createWindow () {
       title: "Alma Print Daemon 2.2.0",
       webPreferences: {
         //preload: path.join(__dirname, 'preload.js'),
-        nodeIntegration: true
+        nodeIntegration: true,
+        contextIsolation: false,
+        sandbox: false
       }
     })
 
@@ -328,6 +329,7 @@ function createWindow () {
     printWindow.webContents.on('new-window', (event) => {
       event.preventDefault();
     })
+    printWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     printWindow.webContents.on('will-navigate', (event) => {
       event.preventDefault();
     })
@@ -386,9 +388,13 @@ function createWindow () {
       //WriteLog ('Try to load configWindow.html');
       mainWindow.loadURL('File://' + __dirname + '\\configWindow.html');
       //WriteLog ('After trying to load configWindow.html'); 
-      localPrinterList = mainWindow.webContents.getPrinters();
-      //console.log (localPrinterList);
-      mainWindow.webContents.on('did-finish-load', () => {
+      mainWindow.webContents.on('did-finish-load', async () => {
+        try {
+          localPrinterList = await mainWindow.webContents.getPrintersAsync();
+        } catch (error) {
+          localPrinterList = [];
+          WriteLog('Could not enumerate local printers: ' + error.message);
+        }
         //console.log ('did-finish-load for configWindow');
         //console.log ('Send saved settings to configWindow');
         mainWindow.webContents.send('send-settings', configSettings);
@@ -581,7 +587,22 @@ function initConfiguration() {
   if (configExists) {
 
     const configJSON = configData.toString('utf8');
-    configSettings = JSON.parse(configJSON);
+    try {
+      configSettings = JSON.parse(configJSON);
+    } catch (error) {
+      WriteLog('Invalid configuration JSON: ' + error.message);
+      configSettings = {
+        region: '',
+        apiKey: '',
+        interval: '0',
+        autoStart: 'false',
+        fromTime: '00:00',
+        untilTime: '24:00',
+        almaPrinterProfiles: []
+      };
+      setup = true;
+      return false;
+    }
     if (configSettings["almaPrinter"]) {
       console.log ('Config file must be converted!');
       convertConfigFile(configJSON);
@@ -665,7 +686,28 @@ function WriteLog(message) {
 }
 
 //Catch 'save-settings' from renderer
+ipcMain.handle('show-message-box', async (_event, options) => {
+  if (_event.sender !== mainWindow.webContents) {
+    throw new Error('Untrusted message-box IPC sender');
+  }
+  return dialog.showMessageBox(mainWindow, options);
+})
+
 ipcMain.on('save-settings', function(e, configString){
+  if (e.sender !== mainWindow.webContents) {
+    throw new Error('Untrusted save-settings IPC sender');
+  }
+  let config;
+  try {
+    config = JSON.parse(configString);
+  } catch (error) {
+    throw new Error('Invalid configuration JSON');
+  }
+  if (!config || typeof config.region !== 'string' || typeof config.apiKey !== 'string' ||
+      typeof config.interval !== 'string' || typeof config.autoStart !== 'string' ||
+      !Array.isArray(config.almaPrinterProfiles)) {
+    throw new Error('Invalid configuration shape');
+  }
   console.log ('from renderer: user saved configuration settings');
   // Write JSON Alma config file
   try {
@@ -850,10 +892,14 @@ function displayConfigPage() {
     //WriteLog ('Try to load configWindow.html');
     mainWindow.loadURL('File://' + __dirname + '\\configWindow.html');
     //WriteLog ('After trying to load configWindow.html'); 
-    localPrinterList = mainWindow.webContents.getPrinters();
-    //console.log (localPrinterList);
-    mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow.webContents.on('did-finish-load', async () => {
       if (setup) {
+        try {
+          localPrinterList = await mainWindow.webContents.getPrintersAsync();
+        } catch (error) {
+          localPrinterList = [];
+          WriteLog('Could not enumerate local printers: ' + error.message);
+        }
         //console.log ('did-finish-load for configWindow');
         //console.log ('Send saved settings to configWindow');
         mainWindow.webContents.send('send-settings', configSettings);
