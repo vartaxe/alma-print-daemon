@@ -4,7 +4,6 @@ var pdf = require('html-pdf');
 
 const temp = require('temp');
 const {app, BrowserWindow, dialog, Menu} = require('electron');
-const edge = require('electron-edge-js');
 //const { printFile } = require('./lib/print');
 const printer = require('node-native-printer');
 const ipcMain = require('electron').ipcMain;
@@ -386,9 +385,13 @@ function createWindow () {
       //WriteLog ('Try to load configWindow.html');
       mainWindow.loadURL('File://' + __dirname + '\\configWindow.html');
       //WriteLog ('After trying to load configWindow.html'); 
-      localPrinterList = mainWindow.webContents.getPrinters();
-      //console.log (localPrinterList);
-      mainWindow.webContents.on('did-finish-load', () => {
+      mainWindow.webContents.on('did-finish-load', async () => {
+        try {
+          localPrinterList = await mainWindow.webContents.getPrintersAsync();
+        } catch (error) {
+          localPrinterList = [];
+          WriteLog('Could not enumerate local printers: ' + error.message);
+        }
         //console.log ('did-finish-load for configWindow');
         //console.log ('Send saved settings to configWindow');
         mainWindow.webContents.send('send-settings', configSettings);
@@ -854,10 +857,14 @@ function displayConfigPage() {
     //WriteLog ('Try to load configWindow.html');
     mainWindow.loadURL('File://' + __dirname + '\\configWindow.html');
     //WriteLog ('After trying to load configWindow.html'); 
-    localPrinterList = mainWindow.webContents.getPrinters();
-    //console.log (localPrinterList);
-    mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow.webContents.on('did-finish-load', async () => {
       if (setup) {
+        try {
+          localPrinterList = await mainWindow.webContents.getPrintersAsync();
+        } catch (error) {
+          localPrinterList = [];
+          WriteLog('Could not enumerate local printers: ' + error.message);
+        }
         //console.log ('did-finish-load for configWindow');
         //console.log ('Send saved settings to configWindow');
         mainWindow.webContents.send('send-settings', configSettings);

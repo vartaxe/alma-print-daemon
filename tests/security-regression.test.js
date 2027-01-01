@@ -24,6 +24,10 @@ assert.strictEqual(manifest.devDependencies['electron-builder'], '^26.18.0');
 const configWindow = fs.readFileSync(path.join(root, 'configWindow.js'), 'utf8');
 assert.doesNotMatch(configWindow, /electron['"]\)?\.remote|remote\.getCurrentWindow/);
 assert.match(configWindow, /ipcRenderer\.invoke\(['"]show-message-box['"]/);
+assert.doesNotMatch(main, /\.getPrinters\(\)/);
+assert.match(main, /getPrintersAsync\(\)/);
+assert.doesNotMatch(main, /electron-edge-js/);
+assert.strictEqual(manifest.dependencies['electron-edge-js'], undefined);
 const electronUpdaterLock = lockfile.packages
   ? lockfile.packages['node_modules/electron-updater']
   : lockfile.dependencies['electron-updater'];

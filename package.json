@@ -6,7 +6,6 @@
   "dependencies": {
     "almarestapi-lib": "^1.1.4",
     "async": "^3.2.2",
-    "electron-edge-js": "^12.16.3",
     "electron-log": "^4.3.5",
     "electron-updater": "6.8.12",
     "html-pdf": "^3.0.1",
