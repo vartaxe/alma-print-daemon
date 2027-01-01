@@ -299,7 +299,9 @@ function createWindow () {
       title: "Alma Print Daemon 2.2.0",
       webPreferences: {
         //preload: path.join(__dirname, 'preload.js'),
-        nodeIntegration: true
+        nodeIntegration: true,
+        contextIsolation: false,
+        sandbox: false
       }
     })
 
@@ -327,6 +329,7 @@ function createWindow () {
     printWindow.webContents.on('new-window', (event) => {
       event.preventDefault();
     })
+    printWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     printWindow.webContents.on('will-navigate', (event) => {
       event.preventDefault();
     })
@@ -669,6 +672,9 @@ function WriteLog(message) {
 
 //Catch 'save-settings' from renderer
 ipcMain.handle('show-message-box', async (_event, options) => {
+  if (_event.sender !== mainWindow.webContents) {
+    throw new Error('Untrusted message-box IPC sender');
+  }
   return dialog.showMessageBox(mainWindow, options);
 })
 

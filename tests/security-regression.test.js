@@ -24,6 +24,8 @@ assert.strictEqual(manifest.devDependencies['electron-builder'], '^26.18.0');
 const configWindow = fs.readFileSync(path.join(root, 'configWindow.js'), 'utf8');
 assert.doesNotMatch(configWindow, /electron['"]\)?\.remote|remote\.getCurrentWindow/);
 assert.match(configWindow, /ipcRenderer\.invoke\(['"]show-message-box['"]/);
+assert.match(main, /setWindowOpenHandler\(\(\) => \(\{ action: 'deny' \}\)\)/);
+assert.match(main, /contextIsolation:\s*false/);
 assert.doesNotMatch(main, /\.getPrinters\(\)/);
 assert.match(main, /getPrintersAsync\(\)/);
 assert.doesNotMatch(main, /electron-edge-js/);
