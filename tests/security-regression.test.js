@@ -26,6 +26,8 @@ assert.doesNotMatch(configWindow, /electron['"]\)?\.remote|remote\.getCurrentWin
 assert.match(configWindow, /ipcRenderer\.invoke\(['"]show-message-box['"]/);
 assert.match(main, /setWindowOpenHandler\(\(\) => \(\{ action: 'deny' \}\)\)/);
 assert.match(main, /contextIsolation:\s*false/);
+assert.doesNotMatch(configWindow, /\.innerHTML\s*\+=|div\.innerHTML\s*= div\.innerHTML\s*\+/);
+assert.match(main, /Untrusted save-settings IPC sender/);
 assert.doesNotMatch(main, /\.getPrinters\(\)/);
 assert.match(main, /getPrintersAsync\(\)/);
 assert.doesNotMatch(main, /electron-edge-js/);

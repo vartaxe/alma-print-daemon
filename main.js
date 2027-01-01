@@ -587,7 +587,12 @@ function initConfiguration() {
   if (configExists) {
 
     const configJSON = configData.toString('utf8');
-    configSettings = JSON.parse(configJSON);
+    try {
+      configSettings = JSON.parse(configJSON);
+    } catch (error) {
+      WriteLog('Invalid configuration JSON: ' + error.message);
+      return false;
+    }
     if (configSettings["almaPrinter"]) {
       console.log ('Config file must be converted!');
       convertConfigFile(configJSON);
@@ -679,6 +684,20 @@ ipcMain.handle('show-message-box', async (_event, options) => {
 })
 
 ipcMain.on('save-settings', function(e, configString){
+  if (e.sender !== mainWindow.webContents) {
+    throw new Error('Untrusted save-settings IPC sender');
+  }
+  let config;
+  try {
+    config = JSON.parse(configString);
+  } catch (error) {
+    throw new Error('Invalid configuration JSON');
+  }
+  if (!config || typeof config.region !== 'string' || typeof config.apiKey !== 'string' ||
+      typeof config.interval !== 'string' || typeof config.autoStart !== 'string' ||
+      !Array.isArray(config.almaPrinterProfiles)) {
+    throw new Error('Invalid configuration shape');
+  }
   console.log ('from renderer: user saved configuration settings');
   // Write JSON Alma config file
   try {

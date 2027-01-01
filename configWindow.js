@@ -513,11 +513,8 @@ function appendPrinterProfiles(almaPrinters, data) {
     for (var i = 0; i < data.length; i++) {
 		if (buildAlmaPrinterDisplayName (almaPrinters, data[i].almaPrinter)) {
 			var div = document.createElement('div');
-			if (i == 0) {
-				div.innerHTML = '';
-			}
-			else {
-				div.innerHTML = '<hr>';			
+			if (i > 0) {
+				div.appendChild(document.createElement('hr'));
 			}
 			if (data[i].letterFormat == undefined)
 			  letterFormat = 'Letter'
@@ -531,15 +528,25 @@ function appendPrinterProfiles(almaPrinters, data) {
 			borderRight = setBorderValue(data[i].borderRight)
 			borderBottom = setBorderValue(data[i].borderBottom);
 			borderLeft = setBorderValue(data[i].borderLeft);
-			div.innerHTML = div.innerHTML + '<input type="checkbox" id="printerProfile" onclick="javascript:setPrinterProfileButtonState();" value="' + i + '">';
-			div.innerHTML = div.innerHTML + 'Alma Printer:  ' + displayName + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Local Printer:  ' + decodeURIComponent(data[i].localPrinter ) + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Color:  ' + data[i].color + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Format:  ' + letterFormat
+			var checkbox = document.createElement('input');
+			checkbox.type = 'checkbox';
+			checkbox.id = 'printerProfile';
+			checkbox.value = i;
+			checkbox.addEventListener('click', setPrinterProfileButtonState);
+			div.appendChild(checkbox);
+			div.appendChild(document.createTextNode(' Alma Printer: ' + displayName));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Local Printer: ' + decodeURIComponent(data[i].localPrinter)));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Color: ' + data[i].color));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Format: ' + letterFormat));
 			if (letterFormat == "Custom")
-				div.innerHTML = div.innerHTML + ' Page Width/Height ' + data[i].pageWidth + '/' + data[i].pageHeight + borderUnits;
-			div.innerHTML = div.innerHTML + ', ' + data[i].orientation + '<br>';
-			div.innerHTML = div.innerHTML + '&emsp; Border (' + borderUnits + '): top ' + borderTop + ', right ' + borderRight + ', bottom ' + borderBottom + ', left ' + borderLeft + '<br>';
+				div.appendChild(document.createTextNode(' Page Width/Height ' + data[i].pageWidth + '/' + data[i].pageHeight + borderUnits));
+			div.appendChild(document.createTextNode(', ' + data[i].orientation));
+			div.appendChild(document.createElement('br'));
+			div.appendChild(document.createTextNode('    Border (' + borderUnits + '): top ' + borderTop + ', right ' + borderRight + ', bottom ' + borderBottom + ', left ' + borderLeft));
+			div.appendChild(document.createElement('br'));
 			secondContainer.appendChild(div);
 		}	
 	}
